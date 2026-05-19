@@ -16,6 +16,8 @@ import { useDispatch, useSelector } from 'react-redux';
 import { api } from '../config/axios';
 import { RootState } from '../store';
 import { logout } from '../store/slices/authSlice';
+import { toggleLanguage } from '../store/slices/languageSlice';
+import { useTranslation } from '../hooks/useTranslation';
 import PremiumGradient from '../components/PremiumGradient';
 import SVGIcon from '../components/SVGIcon';
 import useThemeColors from '../hooks/useThemeColors';
@@ -34,6 +36,7 @@ const DEFAULT_AVATAR = 'https://images.unsplash.com/photo-1534528741775-53994a69
 export const AccountScreen = ({ navigation }: any) => {
   const dispatch = useDispatch();
   const { colors, isDark, toggleTheme } = useThemeColors();
+  const { t, locale } = useTranslation();
   
   const { user, token } = useSelector((state: RootState) => state.auth);
   
@@ -328,7 +331,7 @@ export const AccountScreen = ({ navigation }: any) => {
         <View style={dynamicStyles.card}>
           <View style={dynamicStyles.themeRow}>
             <View>
-              <Text style={dynamicStyles.themeLabel}>🎨 Dynamic Application Theme</Text>
+              <Text style={dynamicStyles.themeLabel}>🎨 {t('dark_mode')}</Text>
               <Text style={dynamicStyles.themeDesc}>
                 {isDark ? '☾ Amethyst Dark Mode Active' : '☀ Vibrant Slate Light Mode Active'}
               </Text>
@@ -342,6 +345,27 @@ export const AccountScreen = ({ navigation }: any) => {
                 thumbColor={isDark ? '#c084fc' : '#ffffff'}
               />
               <Text style={[dynamicStyles.switchText, { marginLeft: 8 }]}>☾</Text>
+            </View>
+          </View>
+
+          <View style={dynamicStyles.notifDivider} />
+          
+          <View style={dynamicStyles.themeRow}>
+            <View>
+              <Text style={dynamicStyles.themeLabel}>🌐 {t('language')}</Text>
+              <Text style={dynamicStyles.themeDesc}>
+                {locale === 'en' ? 'English Active' : 'বাংলা সক্রিয়'}
+              </Text>
+            </View>
+            <View style={dynamicStyles.switchWrapper}>
+              <Text style={[dynamicStyles.switchText, { marginRight: 8, fontSize: 14 }]}>EN</Text>
+              <Switch
+                value={locale === 'bn'}
+                onValueChange={() => dispatch(toggleLanguage())}
+                trackColor={{ false: '#cbd5e1', true: '#6d28d9' }}
+                thumbColor={locale === 'bn' ? '#c084fc' : '#ffffff'}
+              />
+              <Text style={[dynamicStyles.switchText, { marginLeft: 8, fontSize: 14 }]}>BN</Text>
             </View>
           </View>
         </View>

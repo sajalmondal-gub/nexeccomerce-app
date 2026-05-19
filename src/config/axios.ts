@@ -19,9 +19,14 @@ api.interceptors.request.use(
   (config) => {
     const state = store.getState();
     const token = state.auth.token;
+    const locale = state.language.locale;
     
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
+    }
+
+    if (locale) {
+      config.headers['Accept-Language'] = locale;
     }
     
     return config;
