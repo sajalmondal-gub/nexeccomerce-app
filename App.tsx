@@ -5,6 +5,7 @@ import { NavigationContainer } from '@react-navigation/native';
 import { createStackNavigator } from '@react-navigation/stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { StripeProvider } from '@stripe/stripe-react-native';
 
 // Redux Store
 import store from './src/store';
@@ -22,6 +23,7 @@ import ProductDetailsScreen from './src/screens/ProductDetailsScreen';
 import ComboOfferDetailsScreen from './src/screens/ComboOfferDetailsScreen';
 import CartScreen from './src/screens/CartScreen';
 import CheckoutScreen from './src/screens/CheckoutScreen';
+import OrderTrackingScreen from './src/screens/OrderTrackingScreen';
 import OrderHistoryScreen from './src/screens/OrderHistoryScreen';
 import OrderDetailsScreen from './src/screens/OrderDetailsScreen';
 import ForgotPasswordScreen from './src/screens/ForgotPasswordScreen';
@@ -55,10 +57,11 @@ function CartStackFlow() {
   );
 }
 
-// --- 3. Order History Stack Flow ---
+// --- 3. Order Tracking & History Stack Flow ---
 function OrdersStackFlow() {
   return (
     <OrdersStack.Navigator screenOptions={{ headerShown: false }}>
+      <OrdersStack.Screen name="OrderTracking" component={OrderTrackingScreen} />
       <OrdersStack.Screen name="OrderHistory" component={OrderHistoryScreen} />
       <OrdersStack.Screen name="OrderDetails" component={OrderDetailsScreen} />
     </OrdersStack.Navigator>
@@ -117,21 +120,23 @@ function MainTabHub() {
 export default function App() {
   return (
     <Provider store={store}>
-      <SafeAreaProvider>
-        <StatusBar barStyle="light-content" backgroundColor={Colors.background} />
-        <NavigationContainer>
-          <Stack.Navigator screenOptions={{ headerShown: false }} initialRouteName="Splash">
-            {/* Introductory flow */}
-            <Stack.Screen name="Splash" component={SplashScreen} />
-            <Stack.Screen name="Login" component={LoginScreen} />
-            <Stack.Screen name="Register" component={RegisterScreen} />
-            <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
-            
-            {/* Main Application hub */}
-            <Stack.Screen name="Main" component={MainTabHub} />
-          </Stack.Navigator>
-        </NavigationContainer>
-      </SafeAreaProvider>
+      <StripeProvider publishableKey="pk_test_mock_dev_key">
+        <SafeAreaProvider>
+          <StatusBar barStyle="light-content" backgroundColor={Colors.background} />
+          <NavigationContainer>
+            <Stack.Navigator screenOptions={{ headerShown: false }} initialRouteName="Splash">
+              {/* Introductory flow */}
+              <Stack.Screen name="Splash" component={SplashScreen} />
+              <Stack.Screen name="Login" component={LoginScreen} />
+              <Stack.Screen name="Register" component={RegisterScreen} />
+              <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
+              
+              {/* Main Application hub */}
+              <Stack.Screen name="Main" component={MainTabHub} />
+            </Stack.Navigator>
+          </NavigationContainer>
+        </SafeAreaProvider>
+      </StripeProvider>
     </Provider>
   );
 }

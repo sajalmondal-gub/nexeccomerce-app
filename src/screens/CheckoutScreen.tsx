@@ -11,6 +11,7 @@ import {
   KeyboardAvoidingView,
   Platform
 } from 'react-native';
+import { useStripe } from '@stripe/stripe-react-native';
 import { useDispatch, useSelector } from 'react-redux';
 import { RootState } from '../store';
 import {
@@ -29,9 +30,14 @@ export const CheckoutScreen = ({ navigation }: any) => {
   const dispatch = useDispatch();
   const { items, cartTotal, coupon, discountAmount } = useSelector((state: RootState) => state.cart);
   const { checkoutLoading } = useSelector((state: RootState) => state.orders);
+  const { token } = useSelector((state: RootState) => state.auth);
+
+  const { initPaymentSheet, presentPaymentSheet } = useStripe();
 
   const [address, setAddress] = useState('');
   const [notes, setNotes] = useState('');
+  const [guestEmail, setGuestEmail] = useState('');
+  const [guestPhone, setGuestPhone] = useState('');
   const [payMethod, setPayMethod] = useState<'stripe' | 'cod'>('stripe');
 
   // Stripe mock wizard inputs (only visible when in mock payment stage)
@@ -48,6 +54,11 @@ export const CheckoutScreen = ({ navigation }: any) => {
       return;
     }
 
+    if (!token && !guestEmail.trim()) {
+      Alert.alert('Guest Email Required', 'Please provide an email for your receipt.');
+      return;
+    }
+
     dispatch(checkoutStart());
 
     try {
@@ -57,6 +68,12 @@ export const CheckoutScreen = ({ navigation }: any) => {
       };
       if (notes.trim()) payload.notes = notes;
       if (coupon) payload.coupon_code = coupon.code;
+      
+      if (!token) {
+        payload.guest_email = guestEmail;
+        if (guestPhone) payload.guest_phone = guestPhone;
+        payload.items = items;
+      }
 
       const response = await api.post('/checkout', payload);
       const { order_id, mock_mode, client_secret } = response.data.data;
@@ -79,15 +96,34 @@ export const CheckoutScreen = ({ navigation }: any) => {
           // Open custom high-fidelity sandbox payment sheet
           setShowStripeMockModal(true);
         } else {
-          // Stripe live client secret received
-          Alert.alert(
-            'Secure Gateways',
-            'Secure Stripe Payment Intent initialized successfully! (Proceed to Native Payments Sheet)',
-            [
-              { text: 'Mock Capture Success', onPress: () => handleConfirmMockPayment(order_id) },
-              { text: 'Cancel' }
-            ]
-          );
+          // Stripe live client secret received, invoke Native UI Payment Sheet
+          const { error: initError } = await initPaymentSheet({
+            merchantDisplayName: 'NexCommerce',
+            paymentIntentClientSecret: client_secret,
+            returnURL: 'nexcommerce://stripe-redirect'
+          });
+          
+          if (initError) {
+             Alert.alert('Stripe Error', initError.message);
+             dispatch(checkoutFailure(initError.message));
+             return;
+          }
+
+          const { error: presentError } = await presentPaymentSheet();
+          
+          if (presentError) {
+             Alert.alert('Payment Cancelled', presentError.message);
+             dispatch(checkoutFailure(presentError.message));
+          } else {
+             // Success
+             dispatch(checkoutSuccessAction({ order_id }));
+             dispatch(clearCartLocal());
+             Alert.alert(
+                'Transaction Successful',
+                'Your Stripe payment was confirmed and your order is processing.',
+                [{ text: 'View Invoices', onPress: () => navigation.replace('OrderHistory') }]
+             );
+          }
         }
       }
     } catch (err: any) {
@@ -164,6 +200,34 @@ export const CheckoutScreen = ({ navigation }: any) => {
                   onChangeText={setNotes}
                 />
               </View>
+
+              {!token && (
+                <>
+                  <View style={styles.inputGroup}>
+                    <Text style={styles.label}>Guest Email for Receipt *</Text>
+                    <TextInput
+                      style={styles.input}
+                      placeholder="Enter email address"
+                      placeholderTextColor={Colors.textMuted}
+                      value={guestEmail}
+                      onChangeText={setGuestEmail}
+                      keyboardType="email-address"
+                      autoCapitalize="none"
+                    />
+                  </View>
+                  <View style={styles.inputGroup}>
+                    <Text style={styles.label}>Guest Phone (Optional)</Text>
+                    <TextInput
+                      style={styles.input}
+                      placeholder="Enter phone number"
+                      placeholderTextColor={Colors.textMuted}
+                      value={guestPhone}
+                      onChangeText={setGuestPhone}
+                      keyboardType="phone-pad"
+                    />
+                  </View>
+                </>
+              )}
             </View>
 
             {/* Payment Method selectors */}
